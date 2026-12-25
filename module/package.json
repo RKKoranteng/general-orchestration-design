@@ -1,0 +1,18 @@
+{
+  "name": "engine-modules",
+  "private": true,
+  "description": "Captures a slow query's context from production and applies it to a shadow database",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "js-yaml": "^4.1.0",
+    "mssql": "^12.8.9",
+    "mysql2": "^3.11.0",
+    "oracledb": "^6.6.0",
+    "pg": "^8.13.0"
+  }
+}

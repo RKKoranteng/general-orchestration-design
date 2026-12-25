@@ -1,0 +1,16 @@
+{
+  "name": "shadow-pipeline",
+  "private": true,
+  "description": "Watches query SLOs, tests index fixes on shadow databases and delivers the proven ones",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "js-yaml": "^4.1.0",
+    "pg": "^8.13.0"
+  }
+}
