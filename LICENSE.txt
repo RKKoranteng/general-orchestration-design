@@ -1,0 +1,62 @@
+Pronoia License, Version 1.0
+
+Copyright (c) 2026 Richard Koranteng (https://rkkoranteng.com)
+
+"Pronoia" means the software, scripts, configuration and documentation in this
+repository, in each version released with this license. "I" and "me" mean
+Richard Koranteng, who owns the rights to Pronoia.
+
+1. What you may do
+
+You may use, copy, change and share Pronoia for any purpose except a competing
+use. For example, you may use it:
+
+  - to monitor and tune databases inside your own organization
+  - for non-commercial teaching or research
+  - to provide professional services to someone who uses Pronoia under this
+    license
+
+2. What you may not do
+
+You may not make Pronoia, or a changed version of it, available to others in a
+commercial product or service that:
+
+  - replaces Pronoia
+  - replaces another product or service that I offer using Pronoia, and that
+    existed when I released the version you are using
+  - does the same or substantially the same things as Pronoia
+
+This is a competing use.
+
+3. If you share it
+
+This license covers every copy and changed version. Include this license or a
+link to it, and keep all copyright notices.
+
+4. Patents
+
+If a use allowed by this license would infringe a patent of mine, this license
+also covers that patent. Your patent license ends immediately if you claim that
+Pronoia infringes a patent.
+
+5. Name and logo
+
+You may use the Pronoia name and logo, and my name, only to say where the
+software came from.
+
+6. No warranty
+
+PRONOIA IS PROVIDED "AS IS", WITHOUT WARRANTIES OF ANY KIND, EXPRESS OR IMPLIED,
+INCLUDING WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE
+AND NON-INFRINGEMENT.
+
+PRONOIA CAN CHANGE DATABASES AND USES SUGGESTIONS WRITTEN BY AI. YOU ARE
+RESPONSIBLE FOR REVIEWING AND TESTING EVERY CHANGE, AND FOR YOUR OWN BACKUPS.
+
+7. No liability
+
+TO THE EXTENT THE LAW ALLOWS, I AM NOT LIABLE FOR ANY DAMAGES RELATED TO
+PRONOIA, INCLUDING LOST DATA, DOWNTIME, AND INDIRECT, SPECIAL, INCIDENTAL OR
+CONSEQUENTIAL DAMAGES, EVEN IF I WAS TOLD THEY WERE POSSIBLE.
+
+Third-party software that Pronoia uses keeps its own license.
