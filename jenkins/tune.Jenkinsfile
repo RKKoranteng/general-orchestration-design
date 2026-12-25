@@ -1,3 +1,5 @@
+// Job: Query Tuning
+//
 // Tunes one slow query: copies production, tests the AI's fixes on the copy, and opens
 // a pull request for the first one that passes. Started by the SLO monitor job.
 //
@@ -15,8 +17,8 @@ pipeline {
     agent any
 
     parameters {
-        string(name: 'DB_SERVER', description: 'Folder under config/')
-        string(name: 'DB_NAME', description: 'Database name, as in <database>_slo.yml')
+        string(name: 'DB_SERVER', description: 'Host, as in targets/hosts/<host>.yml')
+        string(name: 'DB_NAME', description: 'The database setting in its targets/database file')
         string(name: 'FINGERPRINT', description: 'Query that breached its SLO')
         string(name: 'BREACH_AT', description: 'When the breach began, for example 2026-12-24T17:30:00Z')
         string(name: 'MEAN_MS', defaultValue: '', description: 'Average time during the breach')

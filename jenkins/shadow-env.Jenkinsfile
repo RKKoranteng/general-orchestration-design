@@ -1,5 +1,7 @@
+// Job: Shadow Environment
+//
 // Builds or removes one temporary shadow environment: server, engine and database.
-// Started by the SLO monitor job on a breach. Run it by hand to rehearse or destroy.
+// Run it by hand to rehearse, build or destroy. Tuning runs build their own.
 //
 // Needs a Windows agent with Git, Node.js, Terraform and VirtualBox.
 //
@@ -12,8 +14,8 @@ pipeline {
 
     parameters {
         choice(name: 'ACTION', choices: ['rehearse', 'build', 'destroy'], description: 'rehearse builds an empty database, so it works without a backup.')
-        string(name: 'DB_SERVER', description: 'Folder under config/')
-        string(name: 'DB_NAME', description: 'Database name, as in <database>_slo.yml')
+        string(name: 'DB_SERVER', description: 'Host, as in targets/hosts/<host>.yml')
+        string(name: 'DB_NAME', description: 'The database setting in its targets/database file')
         string(name: 'FINGERPRINT', description: 'Query that breached its SLO')
         string(name: 'BREACH_AT', description: 'Restore to this time, for example 2026-12-24T17:30:00Z')
         string(name: 'RUN_ID', description: 'Environment to destroy')

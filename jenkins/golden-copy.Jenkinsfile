@@ -1,5 +1,9 @@
+// Job: Golden Copy
+//
 // Daily: restores each database's latest backup to a masked golden copy, so a breach
-// only needs a thin clone of it. Uses the same agent and credentials as tune.Jenkinsfile.
+// only needs a thin clone of it.
+//
+// Uses the same agent and credentials as tune.Jenkinsfile.
 pipeline {
     agent any
 

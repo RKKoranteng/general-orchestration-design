@@ -1,8 +1,10 @@
+// Job: SLO Monitor
+//
 // Every 5 minutes, for each database: checks queries against their SLOs and starts a
 // tuning run for each confirmed breach. Then follows approved fixes: deploys them,
 // checks production, and rolls back any that didn't help. Also removes expired servers.
 //
-// Credentials, with the IDs given in the SLO file:
+// Credentials, with the IDs given in the database's file:
 //   monitor.credentials                    Username with password
 //   delivery.credentials                   Secret text, a GitHub token
 //   postgres-<environment>-owner-password  Secret text, used only to roll back
