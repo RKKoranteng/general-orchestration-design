@@ -1,8 +1,8 @@
-<svg xmlns='http://www.w3.org/2000/svg' viewBox='-90 -50 1688 726' width='1688' height='726' font-family='Inter, Arial, sans-serif' role='img' aria-labelledby='t d'>
-<title id='t'>General Orchestration Design architecture</title>
-<desc id='d'>Backups are restored on a schedule to a masked golden copy. When the SLO monitor confirms a breach, a thin clone is created, fixes suggested by the AI are replayed on it, and passing fixes go to a DBA for approval before the pipeline deploys them.</desc>
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='-90 -50 1688 922' width='1688' height='922' font-family='Inter, Arial, sans-serif' role='img' aria-labelledby='t d'>
+<title id='t'>Pronoia architecture</title>
+<desc id='d'>Backups are restored on a schedule to a masked golden copy. When the SLO monitor confirms a breach, a thin clone is created, fixes suggested by the AI are replayed on it, and passing fixes go to a DBA for approval before the pipeline deploys them. Target files set each database's SLOs, and web pages show the inventory and how far each fix has got.</desc>
 <defs><marker id='a' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='6' markerHeight='6' orient='auto'><path d='M0 0L10 5L0 10z' fill='#444'/></marker></defs>
-<rect x='-90' y='-50' width='1688' height='726' fill='#fff'/>
+<rect x='-90' y='-50' width='1688' height='922' fill='#fff'/>
 <rect x='-60' y='0' width='968' height='152' rx='12' fill='#F8F7F4' stroke='#C9C7C0'/>
 <text x='-60' y='-10' font-size='16' font-weight='600' text-anchor='start' fill='#222'>Production</text>
 <rect x='990' y='0' width='248' height='152' rx='12' fill='#F8F7F4' stroke='#C9C7C0'/>
@@ -15,6 +15,11 @@
 <text x='330' y='220' font-size='16' font-weight='600' text-anchor='start' fill='#222'>Shadow copy</text>
 <rect x='-60' y='460' width='1298' height='152' rx='12' fill='#F8F7F4' stroke='#C9C7C0'/>
 <text x='-60' y='450' font-size='16' font-weight='600' text-anchor='start' fill='#222'>Orchestrator</text>
+<rect x='-60' y='690' width='1298' height='152' rx='12' fill='#F8F7F4' stroke='#C9C7C0'/>
+<text x='-60' y='680' font-size='16' font-weight='600' text-anchor='start' fill='#222'>Settings and web pages</text>
+<path d='M24 766H-76V306H21' fill='none' stroke='#444' stroke-width='1.8' marker-end='url(#a)'/>
+<path d='M224 766H1011' fill='none' stroke='#444' stroke-width='1.8' marker-end='url(#a)'/>
+<path d='M1174 612V711' fill='none' stroke='#444' stroke-width='1.8' marker-end='url(#a)'/>
 <path d='M354 76H227' fill='none' stroke='#444' stroke-width='1.8' marker-end='url(#a)'/>
 <path d='M554 76H681' fill='none' stroke='#444' stroke-width='1.8' marker-end='url(#a)'/>
 <path d='M784 128V195H454V251' fill='none' stroke='#444' stroke-width='1.8' marker-end='url(#a)'/>
@@ -124,4 +129,16 @@
 <text x='1444' y='59' font-size='17' font-weight='600' text-anchor='middle' fill='#222'>CI/CD pipeline</text>
 <text x='1444' y='84' font-size='15' font-weight='400' text-anchor='middle' fill='#222'>Custom: deploys,</text>
 <text x='1444' y='104' font-size='15' font-weight='400' text-anchor='middle' fill='#222'>checks, rolls back</text>
+<rect x='1145' y='649' width='58' height='22' fill='#fff'/>
+<text x='1174' y='665' font-size='14' font-weight='400' text-anchor='middle' fill='#222'>Status</text>
+<text x='619' y='753' font-size='14' font-weight='400' text-anchor='middle' fill='#222'>Environments, hosts and databases</text>
+<text x='-18' y='293' font-size='14' font-weight='400' text-anchor='middle' fill='#222'>SLOs</text>
+<rect x='24' y='714' width='200' height='104' rx='12' fill='#CFE1F7' stroke='#2F6DB5' stroke-width='1.3'/>
+<text x='124' y='749' font-size='17' font-weight='600' text-anchor='middle' fill='#222'>Target files</text>
+<text x='124' y='774' font-size='15' font-weight='400' text-anchor='middle' fill='#222'>Custom: databases</text>
+<text x='124' y='794' font-size='15' font-weight='400' text-anchor='middle' fill='#222'>and their SLOs</text>
+<rect x='1014' y='714' width='200' height='104' rx='12' fill='#CFE1F7' stroke='#2F6DB5' stroke-width='1.3'/>
+<text x='1114' y='749' font-size='17' font-weight='600' text-anchor='middle' fill='#222'>Web pages</text>
+<text x='1114' y='774' font-size='15' font-weight='400' text-anchor='middle' fill='#222'>Custom: slow queries,</text>
+<text x='1114' y='794' font-size='15' font-weight='400' text-anchor='middle' fill='#222'>fix status, inventory</text>
 </svg>

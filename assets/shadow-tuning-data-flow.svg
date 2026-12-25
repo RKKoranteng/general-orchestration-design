@@ -1,8 +1,8 @@
-<svg xmlns='http://www.w3.org/2000/svg' width='100%' viewBox='0 0 920 750' font-family='ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif' role='img' aria-labelledby='t d'>
-<title id='t'>Shadow tuning data flow</title>
-<desc id='d'>Scheduled backups are restored to a masked golden copy. A repeated SLO breach creates a thin clone of it, where AI fixes are tested. SQL is scrubbed before it reaches the AI. Passing fixes become a package that a DBA approves and the pipeline deploys. Teal boxes use database features, purple boxes are custom built, gray is a person.</desc>
+<svg xmlns='http://www.w3.org/2000/svg' width='100%' viewBox='0 0 920 912' font-family='ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif' role='img' aria-labelledby='t d'>
+<title id='t'>Pronoia data flow</title>
+<desc id='d'>Scheduled backups are restored to a masked golden copy. A repeated SLO breach creates a thin clone of it, where AI fixes are tested. SQL is scrubbed before it reaches the AI. Passing fixes become a package that a DBA approves and the pipeline deploys. The Insight page shows breached queries, without data values, and the status of each fix. Teal boxes use database features, purple boxes are custom built, gray is a person.</desc>
 <defs><marker id='arrow' viewBox='0 0 10 10' refX='8' refY='5' markerWidth='6' markerHeight='6' orient='auto'><path d='M2 1L8 5L2 9' fill='none' stroke='#878787' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/></marker></defs>
-<rect width='920' height='750' fill='#fff'/>
+<rect width='920' height='912' fill='#fff'/>
 <rect x='20' y='40' width='880' height='116' rx='8' fill='none' stroke='#0b0b0b' stroke-opacity='.25' stroke-dasharray='4 4'/>
 <text x='60' y='64' font-size='12' font-weight='400' text-anchor='start' fill='#515151'>Production zone</text>
 <rect x='20' y='206' width='550' height='230' rx='8' fill='none' stroke='#0b0b0b' stroke-opacity='.25' stroke-dasharray='4 4'/>
@@ -11,6 +11,10 @@
 <text x='680' y='230' font-size='12' font-weight='400' text-anchor='start' fill='#515151'>Tuning zone</text>
 <rect x='20' y='606' width='880' height='106' rx='8' fill='none' stroke='#0b0b0b' stroke-opacity='.25' stroke-dasharray='4 4'/>
 <text x='60' y='630' font-size='12' font-weight='400' text-anchor='start' fill='#515151'>Delivery zone</text>
+<rect x='20' y='762' width='880' height='106' rx='8' fill='none' stroke='#0b0b0b' stroke-opacity='.25' stroke-dasharray='4 4'/>
+<text x='60' y='786' font-size='12' font-weight='400' text-anchor='start' fill='#515151'>Web zone</text>
+<path d='M860 274H910V830H552' fill='none' stroke='#878787' stroke-width='1.5' marker-end='url(#arrow)'/>
+<path d='M150 702V830H348' fill='none' stroke='#878787' stroke-width='1.5' marker-end='url(#arrow)'/>
 <path d='M350 108H242' fill='none' stroke='#878787' stroke-width='1.5' marker-end='url(#arrow)'/>
 <path d='M550 108H658' fill='none' stroke='#878787' stroke-width='1.5' marker-end='url(#arrow)'/>
 <path d='M150 136V244' fill='none' stroke='#878787' stroke-width='1.5' marker-end='url(#arrow)'/>
@@ -90,10 +94,15 @@
 <rect x='60' y='646' width='180' height='56' rx='8' fill='#eeedfe' stroke='#534ab7' stroke-width='.75'/>
 <text x='150' y='669' font-size='14' font-weight='500' text-anchor='middle' fill='#3c3489'>CI/CD pipeline</text>
 <text x='150' y='688' font-size='12' font-weight='400' text-anchor='middle' fill='#534ab7'>Deploys, can roll back</text>
-<rect x='60' y='724' width='12' height='12' rx='2' fill='#e1f5ee' stroke='#0f6e56' stroke-width='.75'/>
-<text x='80' y='734' font-size='12' font-weight='400' text-anchor='start' fill='#515151'>Uses database features</text>
-<rect x='250' y='724' width='12' height='12' rx='2' fill='#eeedfe' stroke='#534ab7' stroke-width='.75'/>
-<text x='270' y='734' font-size='12' font-weight='400' text-anchor='start' fill='#515151'>You build</text>
-<rect x='380' y='724' width='12' height='12' rx='2' fill='#efefef' stroke='#5e5e5e' stroke-width='.75'/>
-<text x='400' y='734' font-size='12' font-weight='400' text-anchor='start' fill='#515151'>Person</text>
+<rect x='60' y='886' width='12' height='12' rx='2' fill='#e1f5ee' stroke='#0f6e56' stroke-width='.75'/>
+<text x='80' y='896' font-size='12' font-weight='400' text-anchor='start' fill='#515151'>Uses database features</text>
+<rect x='250' y='886' width='12' height='12' rx='2' fill='#eeedfe' stroke='#534ab7' stroke-width='.75'/>
+<text x='270' y='896' font-size='12' font-weight='400' text-anchor='start' fill='#515151'>You build</text>
+<rect x='380' y='886' width='12' height='12' rx='2' fill='#efefef' stroke='#5e5e5e' stroke-width='.75'/>
+<text x='400' y='896' font-size='12' font-weight='400' text-anchor='start' fill='#515151'>Person</text>
+<text x='731' y='822' font-size='12' font-weight='400' text-anchor='middle' fill='#515151'>Breached queries, no data values</text>
+<text x='250' y='822' font-size='12' font-weight='400' text-anchor='middle' fill='#515151'>Fix status</text>
+<rect x='350' y='802' width='200' height='56' rx='8' fill='#eeedfe' stroke='#534ab7' stroke-width='.75'/>
+<text x='450' y='825' font-size='14' font-weight='500' text-anchor='middle' fill='#3c3489'>Insight page</text>
+<text x='450' y='844' font-size='12' font-weight='400' text-anchor='middle' fill='#534ab7'>Slow queries and progress</text>
 </svg>
