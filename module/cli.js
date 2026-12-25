@@ -4,19 +4,18 @@
 //   node module/cli.js apply   --server S --database D --in FOLDER --host SHADOW_HOST
 //        [--statistics] [--masked schema.table.column,...]
 //
-// The engine and production address come from config/S/D_slo.yml. The login comes
-// from DB_USER and DB_PASSWORD. Each engine's README lists the permissions it needs.
+// The engine and production address come from the files in targets/. The login
+// comes from DB_USER and DB_PASSWORD. Each engine's README lists the permissions it needs.
 const fs = require('fs');
 const path = require('path');
 const { parseArgs } = require('util');
 const yaml = require('js-yaml');
 
 const ENGINES = ['oracle', 'mysql', 'postgres', 'sqlserver'];
-const NAME = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
 
 function loadConfig(server, database) {
-  if (!NAME.test(server || '') || !NAME.test(database || '')) throw new Error('--server and --database are required');
-  const settings = yaml.load(fs.readFileSync(path.join(__dirname, '..', 'config', server, `${database}_slo.yml`), 'utf8'));
+  if (!server || !database) throw new Error('--server and --database are required');
+  const { settings } = require('./lib/targets')(yaml).load(server, database);
   if (!ENGINES.includes(settings.engine)) throw new Error(`Unknown engine: ${settings.engine}`);
   return settings;
 }
@@ -47,7 +46,7 @@ async function main() {
   const settings = loadConfig(v.server, v.database), monitor = settings.monitor || {};
   const engine = require(`./${settings.engine}`);
   const host = command === 'capture' ? monitor.host : v.host;
-  if (!host || host === 'CHANGE_ME') throw new Error(command === 'capture' ? 'monitor.host is not set in the SLO file' : '--host is required');
+  if (!host || host === 'CHANGE_ME') throw new Error(command === 'capture' ? "address is not set in the host's file" : '--host is required');
   const options = { host, port: Number(v.port || monitor.port) || undefined, database: v.database, user: process.env.DB_USER, password: process.env.DB_PASSWORD, ssl: monitor.ssl };
 
   if (command === 'capture') {
