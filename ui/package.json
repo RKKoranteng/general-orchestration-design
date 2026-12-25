@@ -1,0 +1,13 @@
+{
+  "name": "pronoia-ui",
+  "private": true,
+  "description": "Web pages that show what is onboarded in targets/",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "js-yaml": "^4.1.0",
+    "marked": "^15.0.12"
+  }
+}
