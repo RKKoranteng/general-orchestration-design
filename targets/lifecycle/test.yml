@@ -1,0 +1,35 @@
+name: test
+order: 2                       # position in the release path, lowest first
+description: test before are releasing
+
+# SLOs for every database in this environment. A database can change any of them in
+# its own file. Queries with no rule of their own get default_tier.
+slo:
+  default_tier: standard
+
+  defaults:                    # used by each tier unless it sets its own
+    window_min: 30             # time each check covers
+    min_executions: 20         # runs needed in the window before judging
+    cooldown_hours: 24         # wait before tuning the same query again
+
+  tiers:
+    critical:                  # customer-facing, such as checkout and login
+      target: { type: latency, p95_ms: 300, p99_ms: 750 }
+      window_min: 10
+      cooldown_hours: 4
+      priority: 1
+    high:                      # customer-facing, but not blocking a sale or sign-in
+      target: { type: latency, p95_ms: 750, p99_ms: 2250 }
+      window_min: 15
+      cooldown_hours: 12
+      priority: 2
+    standard:                  # everything else
+      target: { type: latency, p95_ms: 3000, p99_ms: 7500 }
+      priority: 3
+    reporting:                 # dashboards and ad hoc reports
+      target: { type: latency, p95_ms: 45000 }
+      window_min: 60
+      priority: 4
+    excluded:                  # never judged or tuned
+      target: { type: none }
+      start_tuning: false

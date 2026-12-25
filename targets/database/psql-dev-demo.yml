@@ -1,0 +1,259 @@
+---
+# Query SLOs for the psqldb database on patlpsqldemo.
+# This file is complete: no settings come from anywhere else.
+#
+# Example services, modules, schemas, owners and fingerprints are placeholders.
+#
+# How a query gets its SLO (first match wins):
+#   1. overrides  - one query, by fingerprint
+#   2. rules      - by service, module, user or schema, top to bottom
+#   3. default_tier
+
+version: 1
+
+# The host it runs on: a file in targets/hosts, without .yml
+host: datlpsqldemo
+
+# Name of the database on that host
+database: psqldb
+
+# Database engine: oracle, postgres, sqlserver or mysql
+engine: postgres
+
+# Infrastructure code used to build the shadow copy of this database.
+# Never put credentials in the URL.
+infrastructure:
+  repo: https://github.com/RKKoranteng/database-devops-starter
+  ref: main
+  path: infra/servers/dev      # Terraform for the server; servers/prod is still empty
+  engine_path: infra/database  # playbook that installs the database engine
+  engine_settings: prod        # inventory with production's engine settings
+
+# Where the SLO monitor reads query statistics. Needs pg_stat_statements and a
+# role with pg_monitor.
+monitor:
+  host: datlpsqldemo
+  port: 5432
+  credentials: CHANGE_ME       # name of the Jenkins credential
+
+# Shadow copy, built automatically with no approval step.
+#   On a schedule: restore the latest backup to a golden copy, mask it, snapshot it.
+#   On a breach (mode: active): create a thin clone of the golden copy, a new one
+#   for each fix tested, then destroy it.
+# Uses existing scheduled backups; it never takes a new one or connects to production.
+clone:
+  start: on_breach
+  strategy: thin_clone           # or full_restore, to restore the backup on every breach
+  golden_copy:                   # thin_clone only; needs storage that supports snapshots
+    refresh: daily
+    max_age_hours: 48            # stop if the golden copy is older
+  fallback: full_restore         # thin_clone only; if it doesn't reproduce the slow plan
+  source:
+    method: pgbackrest           # rman_duplicate (oracle), pgbackrest (postgres)
+    stanza: CHANGE_ME            # pgBackRest stanza name
+    backup_location: CHANGE_ME   # sftp://user@host/path/to/pgbackrest/repo
+    credentials: CHANGE_ME       # name of the secret, never the secret itself
+    restore_to: before_breach    # full_restore only; needs archived logs/WAL
+    max_backup_age_hours: 26     # stop if the latest backup is older
+  isolate:                       # applied before the database is opened
+    block_outbound_network: true
+    disable_scheduled_jobs: true
+    disable_database_links: true
+  masking:
+    rules_file: CHANGE_ME        # SQL file beside this one
+    on_failure: destroy          # unmasked data is never made available
+  verify_plan_match: true        # if not reproduced, use the fallback, then stop
+  timeout_hours: 6               # per run, including any fallback restore
+  destroy_after_hours: 24        # removed even if the run fails; golden copy stays
+  on_failure:
+    retries: 1
+    then: destroy_and_notify
+
+# observe: log breaches only (start here)
+# active:  a breach starts a tuning run
+mode: observe
+
+default_tier: default
+
+# How "normal" is worked out for queries without a fixed target
+baseline:
+  lookback_days: 28
+  statistic: p95_ms            # use avg_ms if the engine has no percentiles
+  compare_same_hour_of_week: true
+  min_history_days: 7          # no baseline breaches before this
+  refresh: weekly
+  exclude_breach_periods: true # stops slow periods becoming the new normal
+
+# Applied to every tier unless the tier sets its own value
+defaults:
+  evaluate_every_min: 5
+  min_executions: 50           # runs needed in the window before judging
+  cooldown_hours: 24           # wait before tuning the same query again
+  start_tuning: true
+
+tiers:
+  critical:
+    description: Customer-facing queries such as checkout and login
+    target:
+      type: latency
+      p95_ms: 200
+      p99_ms: 500
+    window_min: 10
+    min_executions: 100
+    cooldown_hours: 4
+    priority: 1
+    notify: page
+
+  high:
+    description: Customer-facing, but not blocking a sale or sign-in
+    target:
+      type: latency
+      p95_ms: 500
+      p99_ms: 1500
+    window_min: 15
+    min_executions: 100
+    cooldown_hours: 12
+    priority: 2
+    notify: chat
+
+  standard:
+    description: Internal application screens
+    target:
+      type: latency
+      p95_ms: 2000
+      p99_ms: 5000
+    window_min: 30
+    priority: 3
+    notify: ticket
+
+  reporting:
+    description: Dashboards and ad hoc reports
+    target:
+      type: latency
+      p95_ms: 30000
+    window_min: 60
+    min_executions: 10
+    priority: 4
+    notify: ticket
+
+  batch:
+    description: Scheduled jobs, judged by finish time rather than latency
+    target:
+      type: deadline
+      finish_by: "06:00"
+      timezone: America/New_York
+      max_runtime_multiplier: 1.5  # also breach at 1.5x normal runtime
+    evaluate: per_run
+    min_executions: 1
+    priority: 3
+    notify: ticket
+
+  default:
+    description: Everything not matched by a rule or override
+    target:
+      type: baseline
+      multiplier: 2.0          # breach at 2x its normal time
+      min_increase_ms: 100     # ignores tiny queries going from 1 ms to 3 ms
+    window_min: 60
+    priority: 5
+    notify: log
+
+  excluded:
+    description: Never evaluated or tuned
+    target:
+      type: none
+    start_tuning: false
+    notify: none
+
+rules:
+  # Exclusions first
+  - name: monitoring-and-backup
+    match: { user: [monitoring, backup] }
+    tier: excluded
+
+  - name: checkout-and-login
+    match: { service: [checkout, login] }
+    tier: critical
+
+  - name: search-and-catalog
+    match: { service: [search, catalog] }
+    tier: high
+
+  - name: back-office
+    match: { service: [admin, inventory] }
+    tier: standard
+
+  - name: nightly-jobs
+    match: { module: [nightly_load, month_end] }
+    tier: batch
+
+  - name: reporting-schema
+    match: { schema: [reporting] }
+    tier: reporting
+
+# Exceptions agreed with the query's owner
+overrides:
+  - fingerprint: "a1b2c3d4"
+    description: Payment authorization lookup
+    owner: payments-team
+    tier: critical
+    target:
+      p95_ms: 150
+      p99_ms: 300
+    review_by: 2027-06-30
+
+  - fingerprint: "e5f6a7b8"
+    description: Large export, known to be slow and accepted
+    owner: finance-team
+    tier: reporting
+    target:
+      p95_ms: 120000
+    start_tuning: false
+    review_by: 2027-06-30
+
+# Limits on the tuning process itself, for this database only
+trigger:
+  consecutive_breaches: 2      # back-to-back windows before tuning starts
+  max_concurrent_runs: 2
+  max_runs_per_day: 10
+  order_by: [priority, total_db_time]
+  skip_when:
+    - maintenance_window
+    - query_blocked_by_lock    # a locking problem, not a tuning problem
+    - system_wide_slowdown     # most queries slow at once: look at the host
+  maintenance_windows:
+    - { days: [Sun], start: "01:00", end: "04:00", timezone: America/New_York }
+
+# Finds queries that were always slow, which a baseline cannot catch
+top_query_review:
+  schedule: weekly
+  rank_by: total_db_time
+  limit: 20
+  action: report
+
+# Pass or fail rules once a fix has been replayed on the shadow copy
+regression_gate:
+  min_target_improvement_pct: 20
+  max_query_regression_pct: 10
+  max_total_workload_regression_pct: 0
+  max_write_slowdown_pct: 5
+  replay_runs: 5               # repeat to even out normal variation
+  noise_floor_ms: 0.05         # smaller changes are treated as no change
+  min_workload_coverage_pct: 80  # share of database time the replay must cover
+
+# The AI that proposes fixes. It sees scrubbed SQL, plans and statistics, never data.
+tuning:
+  model: claude-opus-5-6
+  max_rounds: 3                # rejected fixes go back to the AI with the reason
+  max_candidates: 3            # fixes tested in each round
+  max_index_columns: 5
+
+# Where a proven fix is sent for approval, and how it's checked once deployed
+delivery:
+  repo: https://github.com/RKKoranteng/database-devops-starter
+  base: main                   # branch the pull request is opened against
+  schema_path: schema          # Liquibase folder in that repo
+  environment: prod            # passed to the schema deploy job
+  credentials: CHANGE_ME       # Jenkins secret text: a GitHub token for that repo
+  check_after_min: 60          # measure production for this long, then keep or roll back
+  check_min_executions: 50     # runs needed before judging

@@ -1,0 +1,17 @@
+# Environment this host belongs to: a file in targets/lifecycle, without .yml
+lifecycle: dev
+
+# Name or IP address used to connect to its databases
+address: datlpsqldemo
+
+# Operating system: windows or linux
+os: linux
+
+# Infrastructure code used to build the shadow copy of this host.
+# Never put credentials in the URL.
+infrastructure:
+  repo: https://github.com/RKKoranteng/database-devops-starter
+  ref: main
+  path: infra/servers/dev      # Terraform for the server; servers/prod is still empty
+  engine_path: infra/database  # playbook that installs the database engine
+  engine_settings: prod        # inventory with production's engine settings
