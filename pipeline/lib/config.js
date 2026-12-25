@@ -1,27 +1,10 @@
-// Loads a database's SLO file and checks it before anything is built.
+// Loads a database's settings and checks them before anything is built.
 const fs = require('fs');
 const path = require('path');
 const yaml = require('js-yaml');
+const { load, list } = require('../../module/lib/targets')(yaml);
 
-const CONFIG_ROOT = path.resolve(__dirname, '..', '..', 'config');
 const NAME = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
-
-function load(server, database, root = CONFIG_ROOT) {
-  if (!NAME.test(server) || !NAME.test(database)) throw new Error('Invalid server or database name');
-  const file = path.join(root, server, `${database}_slo.yml`);
-  if (!fs.existsSync(file)) throw new Error(`No config file: ${file}`);
-  return { server, database, file, settings: yaml.load(fs.readFileSync(file, 'utf8')) };
-}
-
-// Every onboarded database. The template folder isn't a server.
-function list(root = CONFIG_ROOT) {
-  return fs.readdirSync(root, { withFileTypes: true })
-    .filter(d => d.isDirectory() && d.name !== 'template')
-    .flatMap(d => fs.readdirSync(path.join(root, d.name))
-      .filter(f => f.endsWith('_slo.yml'))
-      .map(f => load(d.name, f.slice(0, -'_slo.yml'.length), root)));
-}
-
 const isSet = v => v !== undefined && v !== null && v !== '' && v !== 'CHANGE_ME';
 const isRelative = p => typeof p === 'string' && /^[A-Za-z0-9._/-]+$/.test(p) && !p.startsWith('/') && !p.split('/').includes('..');
 
@@ -49,6 +32,8 @@ function problems(config, { rehearsal = false } = {}) {
   if (!isSet(infra.engine_settings) || !NAME.test(infra.engine_settings)) out.push('infrastructure.engine_settings must name an inventory in the infra repo');
   if (rehearsal) return out;
 
+  // A backup holds the database's own files, which only open on the same kind of system.
+  if (s.os !== 'linux') out.push(`the host's os must be linux, because shadow servers run Linux and can't open a backup from '${s.os}'`);
   if (!['full_restore', 'thin_clone'].includes(clone.strategy)) out.push('clone.strategy must be thin_clone or full_restore');
   if (clone.strategy === 'thin_clone' && !((clone.golden_copy || {}).max_age_hours > 0)) out.push('clone.golden_copy.max_age_hours is not set');
   if (source.method !== 'pgbackrest') out.push('clone.source.method must be pgbackrest');
@@ -58,7 +43,7 @@ function problems(config, { rehearsal = false } = {}) {
   if (!(source.max_backup_age_hours > 0)) out.push('clone.source.max_backup_age_hours is not set');
   const rules = clone.masking && clone.masking.rules_file;
   if (!isSet(rules)) out.push('clone.masking.rules_file is not set');
-  else if (!isRelative(rules) || !fs.existsSync(path.join(path.dirname(config.file), rules))) out.push(`masking file not found beside the config file: ${rules}`);
+  else if (!isRelative(rules) || !fs.existsSync(path.join(path.dirname(config.file), rules))) out.push(`masking file not found in targets/database: ${rules}`);
   return out;
 }
 
@@ -66,7 +51,7 @@ function problems(config, { rehearsal = false } = {}) {
 function tuningProblems(config) {
   const s = config.settings, out = problems(config), m = s.monitor || {}, d = s.delivery || {}, g = s.regression_gate || {};
   if (s.engine !== 'postgres') out.push(`tuning isn't built for ${s.engine} yet`);
-  if (!isSet(m.host) || !isSet(m.credentials)) out.push('monitor.host or monitor.credentials is not set');
+  if (!isSet(m.host) || !isSet(m.credentials)) out.push("the host's address or monitor.credentials is not set");
   for (const k of ['min_target_improvement_pct', 'max_query_regression_pct', 'max_total_workload_regression_pct', 'max_write_slowdown_pct', 'replay_runs']) if (typeof g[k] !== 'number') out.push(`regression_gate.${k} is not set`);
   if (!isSet(d.repo) || !/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/.test(d.repo)) out.push('delivery.repo must look like https://github.com/owner/repo');
   if (!isSet(d.credentials)) out.push('delivery.credentials is not set');
@@ -75,4 +60,4 @@ function tuningProblems(config) {
   return out;
 }
 
-module.exports = { tuningProblems, load, list, problems, parseBackupLocation, isSet, NAME, CONFIG_ROOT };
+module.exports = { tuningProblems, load, list, problems, parseBackupLocation, isSet, NAME };

@@ -1,10 +1,14 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { list, problems, parseBackupLocation } = require('../lib/config');
+const { problems, parseBackupLocation } = require('../lib/config');
 const { newId, dir } = require('../lib/runs');
 const { assertOnlyCreates } = require('../shadow');
 
-test('the template is not treated as a database', () => assert.ok(list().length > 0 && list().every(c => c.server !== 'template')));
+test('a backup from a Windows host is refused, but a rehearsal is not', () => {
+  const settings = { engine: 'postgres', os: 'windows', infrastructure: { repo: 'https://example.com/r', ref: 'v1', path: 'a', engine_path: 'a', engine_settings: 'prod' } };
+  assert.match(problems({ settings }).join(), /os must be linux/);
+  assert.deepEqual(problems({ settings }, { rehearsal: true }), []);
+});
 test('backup locations with passwords or odd characters are rejected', () => {
   assert.deepEqual(parseBackupLocation('sftp://backup@nas.local/pg/repo'), { user: 'backup', host: 'nas.local', port: '22', path: '/pg/repo' });
   for (const bad of ['CHANGE_ME', 'sftp://u:p@h/x', 's3://bucket/x', 'sftp://u@h/x;rm', 'sftp://h/x']) assert.equal(parseBackupLocation(bad), null);

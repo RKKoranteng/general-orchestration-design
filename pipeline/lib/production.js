@@ -6,6 +6,7 @@ const STATEMENTS = `
   JOIN pg_database d ON d.oid = s.dbid
   WHERE d.datname = current_database() AND s.queryid IS NOT NULL
   GROUP BY 1, 2`;
+const TEXTS = `SELECT DISTINCT ON (s.queryid) s.queryid::text AS fingerprint, s.query AS text FROM pg_stat_statements s JOIN pg_database d ON d.oid = s.dbid WHERE d.datname = current_database() AND s.queryid = ANY($1::bigint[])`;
 const BLOCKED = `SELECT DISTINCT query_id::text AS fingerprint FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND query_id IS NOT NULL`;
 const INDEX = `
   SELECT i.indisvalid AS valid FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid JOIN pg_namespace n ON n.oid = c.relnamespace
@@ -24,6 +25,7 @@ async function withProduction(config, work) {
   try {
     return await work({
       statements: () => rows(STATEMENTS),
+      texts: fingerprints => rows(TEXTS, [fingerprints]),
       blocked: async () => (await rows(BLOCKED)).map(r => r.fingerprint),
       indexState: async (schema, name) => { const [r] = await rows(INDEX, [schema, name]); return r ? (r.valid ? 'valid' : 'invalid') : 'missing'; },
     });

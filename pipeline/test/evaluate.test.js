@@ -72,3 +72,20 @@ test('maintenance windows use their own time zone, including past midnight', () 
   assert.equal(inMaintenance(late, new Date('2026-12-27T01:00:00Z')), true);
   assert.equal(inMaintenance(late, new Date('2026-12-26T01:00:00Z')), false);
 });
+test('notes each breached query for the Insight page, and why no run started', async () => {
+  const first = play(settings(), [500]).state;
+  assert.deepEqual(first.breached, {}); // one slow window isn't a breach yet
+  const { state } = play(settings(), [500, 500]), b = state.breached['1'];
+  assert.deepEqual([b.active, b.targetMs, b.meanMs, b.since, b.started, b.why], [true, 200, 500, T0.getTime(), at(20).getTime(), '']);
+  assert.deepEqual([play(settings(), [500, 500, 500]).state.breached['1'].why, play(settings(), [500, 500, 500]).state.breached['1'].started], ['in cooldown', at(20).getTime()]);
+  assert.equal(play(settings({ mode: 'observe' }), [500, 500]).state.breached['1'].why, 'mode is observe');
+  assert.equal(play(settings(), [500, 500, 100]).state.breached['1'].active, false);
+
+  const { addSql } = require('../monitor'), asked = [];
+  await addSql(state.breached, async f => { asked.push(f); return [{ fingerprint: '1', text: "SELECT * FROM t WHERE name = 'Ann Lee' AND a = $1" }]; });
+  await addSql(state.breached, async f => { asked.push(f); return []; });
+  assert.deepEqual([state.breached['1'].sql, asked], ["SELECT * FROM t WHERE name = '?' AND a = $1", [['1']]]);
+  const quiet = console.error;
+  console.error = () => {};
+  try { await addSql({ 2: { active: true } }, async () => { throw new Error('gone'); }); } finally { console.error = quiet; }
+});

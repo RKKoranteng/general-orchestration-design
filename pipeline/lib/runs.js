@@ -3,7 +3,9 @@
 const fs = require('fs');
 const path = require('path');
 
-const HOME = path.resolve(process.env.SHADOW_HOME || path.join(process.env.ProgramData || require('os').homedir(), 'shadow-pipeline'));
+const homeFor = env => path.resolve(env.SHADOW_HOME || path.join(env.ProgramData || require('os').homedir(), 'shadow-pipeline'));
+const HOME = homeFor(process.env);
+const MAX_SQL = 4000; // characters of a query kept for the Insight page
 const RUNS = path.join(HOME, 'runs');
 const RUN_ID = /^shadow-[a-z0-9-]+-\d{14}$/;
 
@@ -26,7 +28,13 @@ const list = () => (fs.existsSync(RUNS) ? fs.readdirSync(RUNS) : [])
 function writeJson(file, data) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(`${file}.tmp`, JSON.stringify(data, null, 2));
-  fs.renameSync(`${file}.tmp`, file);
+  // Windows refuses to replace a file while the UI is reading it, so try again for a second.
+  for (let left = 20; ; left--) {
+    try { return fs.renameSync(`${file}.tmp`, file); } catch (e) {
+      if (!left || !['EPERM', 'EACCES', 'EBUSY'].includes(e.code)) throw e;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
+    }
+  }
 }
 function readJson(file, fallback) {
   return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : fallback;
@@ -40,4 +48,4 @@ const tuning = () => {
     .filter(r => r.status === 'running' && Date.now() - Date.parse(r.started) < 24 * 3600000);
 };
 
-module.exports = { tuning, HOME, dir, newId, save, load, list, writeJson, readJson };
+module.exports = { tuning, HOME, homeFor, MAX_SQL, dir, newId, save, load, list, writeJson, readJson };

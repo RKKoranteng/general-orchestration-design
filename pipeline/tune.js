@@ -12,7 +12,7 @@ const configs = require('./lib/config');
 const runs = require('./lib/runs');
 const guardrails = require('./lib/guardrails');
 const { judge } = require('./lib/gate');
-const { forAI } = require('./lib/scrub');
+const { forAI, scrubSql } = require('./lib/scrub');
 
 // The outside world, so tests can run the whole flow without servers or services.
 function realWorld(config) {
@@ -31,7 +31,7 @@ async function using(engine, options, work) {
   try { return await work(db); } finally { await engine.close(db); }
 }
 
-async function tune(config, breach, world = realWorld(config), log = console.log, history = []) {
+async function tune(config, breach, world = realWorld(config), log = console.log, history = [], progress = () => {}) {
   const { settings } = config, { engine, tuning } = world, options = settings.tuning || {};
   const maxRounds = options.max_rounds || 3, maxCandidates = options.max_candidates || 3;
 
@@ -39,6 +39,7 @@ async function tune(config, breach, world = realWorld(config), log = console.log
   const capture = { engine: settings.engine, server: config.server, database: config.database, fingerprint: breach.fingerprint, capturedAt: new Date().toISOString(),
     ...await using(engine, world.production, db => engine.capture(db, breach.fingerprint)) };
   const context = forAI(capture);
+  progress({ sql: context.slowQuery.text.slice(0, runs.MAX_SQL) });
 
   let thin = settings.clone.strategy === 'thin_clone', shadow = null;
   const close = async () => { const s = shadow; shadow = null; if (s) await s.close(); };
@@ -61,6 +62,7 @@ async function tune(config, breach, world = realWorld(config), log = console.log
   const tried = history.map(d => d.fix.key);
   try {
     await open();
+    progress({ stage: 'optimizing' });
     for (let round = 1; round <= maxRounds; round++) {
       log(`Asking for fixes, round ${round} of ${maxRounds}`);
       const answer = await world.propose(context, { attempts, maxCandidates, model: options.model });
@@ -114,7 +116,7 @@ async function deliver(config, breach, result, id, world, log = console.log) {
   log(`Fix package saved to ${folder}`);
   const pr = await world.pullRequest({ delivery, workDir: path.join(runs.HOME, 'work', id), branch: `shadow-tuning/${fix.name}`, title: `Add index ${fix.name}`, body, change: dir => writeFix(dir, fix) });
   const means = Object.fromEntries(capture.workload.map(q => [q.fingerprint, q.meanMs]));
-  runs.writeJson(path.join(runs.HOME, 'deliveries', `${id}.json`), { id, server: config.server, database: config.database, fingerprint: breach.fingerprint, status: 'review', created: new Date().toISOString(), fix, pr, before: { meanMs: breach.meanMs || capture.query.meanMs, workload: means } });
+  runs.writeJson(path.join(runs.HOME, 'deliveries', `${id}.json`), { id, server: config.server, database: config.database, fingerprint: breach.fingerprint, breachAt: breach.breachAt, sql: scrubSql(capture.query.text).slice(0, runs.MAX_SQL), testedPct: -verdict.targetPct, status: 'review', created: new Date().toISOString(), fix, pr, before: { meanMs: breach.meanMs || capture.query.meanMs, workload: means } });
   log(`PULL REQUEST ${pr.url}`);
   return pr;
 }
@@ -126,10 +128,12 @@ async function run(config, breach, world = realWorld(config), log = console.log)
     .filter(d => d.server === config.server && d.database === config.database);
   const open = past.find(d => d.fingerprint === breach.fingerprint && ['review', 'merged', 'deploying', 'checking', 'rolling_back'].includes(d.status));
   if (open) { log(`This query already has a fix waiting: ${open.pr.url}`); return { status: 'waiting' }; }
-  const record = { id, server: config.server, database: config.database, ...breach, started: new Date().toISOString(), status: 'running' };
-  runs.writeJson(file, record);
+  const record = { id, server: config.server, database: config.database, ...breach, started: new Date().toISOString(), status: 'running', stage: 'building' };
+  // Saved as the run moves on, for the Insight page.
+  const progress = more => runs.writeJson(file, Object.assign(record, more));
+  progress({});
   try {
-    const result = await tune(config, breach, world, log, past.filter(d => ['rejected', 'rolled_back', 'removed'].includes(d.status)));
+    const result = await tune(config, breach, world, log, past.filter(d => ['rejected', 'rolled_back', 'removed'].includes(d.status)), progress);
     record.status = result.status;
     record.attempts = result.attempts;
     if (result.status === 'proven') record.pr = await deliver(config, breach, result, id, world, log);

@@ -78,7 +78,7 @@ function evaluate({ settings, rows, state = {}, now = new Date(), activeRuns = 0
     queries[key] = { start: fresh, count, since };
     log.push(`${row.fingerprint} (${tier.name}): mean ${meanMs.toFixed(1)} ms, target ${tier.target.p95_ms} ms, window ${count}`);
     if (count >= (trigger.consecutive_breaches || 1)) {
-      breaches.push({ fingerprint: row.fingerprint, tier: tier.name, priority: tier.priority ?? 99, totalMs, meanMs, since, cooldown: tier.cooldown_hours, startTuning: tier.start_tuning !== false });
+      breaches.push({ fingerprint: row.fingerprint, tier: tier.name, targetMs: tier.target.p95_ms, priority: tier.priority ?? 99, totalMs, meanMs, since, cooldown: tier.cooldown_hours, startTuning: tier.start_tuning !== false });
     }
   }
   if (noTarget) log.push(`${noTarget} queries not judged: baseline and deadline targets aren't supported yet`);
@@ -91,6 +91,13 @@ function evaluate({ settings, rows, state = {}, now = new Date(), activeRuns = 0
   else if (skip.includes('maintenance_window') && inMaintenance(trigger.maintenance_windows, now)) blocker = 'maintenance window';
   else if (skip.includes('system_wide_slowdown') && judged >= 5 && breachedNow / judged > 0.5) blocker = 'most queries are slow, look at the host';
 
+  // What the Insight page shows. Kept after a query recovers, because its fix may still be waiting.
+  const breached = Object.fromEntries(Object.entries(state.breached || {}).filter(([, b]) => t - b.judged < 30 * 24 * HOUR));
+  const note = (b, more) => {
+    if ((breached[b.fingerprint] || {}).judged === t) return; // the same query from another user, already noted
+    breached[b.fingerprint] = { ...breached[b.fingerprint], tier: b.tier, targetMs: b.targetMs, meanMs: b.meanMs, since: b.since, judged: t, ...more };
+  };
+
   breaches.sort((a, b) => a.priority - b.priority || b.totalMs - a.totalMs);
   for (const b of breaches) {
     const today = recent.filter(x => t - x.t < 24 * HOUR).length;
@@ -100,12 +107,15 @@ function evaluate({ settings, rows, state = {}, now = new Date(), activeRuns = 0
     if (!why && recent.some(x => x.fingerprint === b.fingerprint && t - x.t < b.cooldown * HOUR)) why = 'in cooldown';
     if (!why && activeRuns + start.length >= trigger.max_concurrent_runs) why = 'max_concurrent_runs reached';
     if (!why && today >= trigger.max_runs_per_day) why = 'max_runs_per_day reached';
+    note(b, why ? { why } : { why: '', started: t });
     if (why) { log.push(`${b.fingerprint}: breach, no run started (${why})`); continue; }
     recent.push({ fingerprint: b.fingerprint, t });
     start.push({ fingerprint: b.fingerprint, tier: b.tier, breachAt: new Date(b.since).toISOString(), meanMs: Number(b.meanMs.toFixed(3)) });
     log.push(`${b.fingerprint}: breach, starting a run`);
   }
-  return { state: { queries, triggers: recent }, start, log };
+  const slow = new Set(Object.entries(queries).filter(([, q]) => q.count >= (trigger.consecutive_breaches || 1)).map(([key]) => key.split('|')[0]));
+  for (const [fingerprint, b] of Object.entries(breached)) b.active = slow.has(fingerprint);
+  return { state: { checked: t, queries, triggers: recent, breached }, start, log };
 }
 
 module.exports = { evaluate, tierFor, inMaintenance, unmatchableRules };

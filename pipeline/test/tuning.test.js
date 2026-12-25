@@ -3,12 +3,14 @@ const assert = require('node:assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const home = fs.mkdtempSync(path.join(os.tmpdir(), 'tuning-'));
+process.env.SHADOW_HOME = home; // before anything loads runs.js
 const { scrubSql, scrubPlan, assertClean } = require('../lib/scrub');
 const { check } = require('../lib/guardrails');
 const { judge } = require('../lib/gate');
 const { addInclude, writeFix, writeRollback } = require('../lib/delivery');
 const { advance } = require('../deliver');
-const { tune } = require('../tune');
+const { run, tune } = require('../tune');
 
 const capture = {
   engine: 'postgres', version: 160000, fingerprint: '1',
@@ -146,4 +148,19 @@ test('copies are removed when the AI fails, and rejected fixes are not repeated'
   const r = await tune(h.config, breach, h.world, quiet, [{ status: 'rejected', fix: check(idea(), capture).fix }]);
   assert.equal(r.status, 'no_fix');
   assert.equal(h.seen.asked[0][0], 'The DBA rejected it');
+});
+test('a run saves how far it has got, and its SQL without values', async () => {
+  const p = pretend({ ideas: [[idea()]] }), folder = path.join(home, 'tuning'), saved = [];
+  const read = dir => JSON.parse(fs.readFileSync(path.join(dir, fs.readdirSync(dir).find(f => f.endsWith('.json'))), 'utf8'));
+  const look = work => async (...a) => { const r = read(folder); saved.push([r.status, r.stage, r.sql]); return work(...a); };
+  p.world.thinClone = look(p.world.thinClone);
+  p.world.propose = look(p.world.propose);
+  p.world.pullRequest = async () => ({ number: 7, url: 'https://github.com/o/r/pull/7' });
+  p.config.settings.delivery = { environment: 'prod' };
+  try {
+    await run(p.config, breach, p.world, quiet);
+    const sql = 'SELECT * FROM t WHERE a = $1', delivery = read(path.join(home, 'deliveries'));
+    assert.deepEqual(saved, [['running', 'building', sql], ['running', 'optimizing', sql]]);
+    assert.deepEqual([read(folder).status, delivery.status, delivery.sql, delivery.breachAt, Math.round(delivery.testedPct)], ['proven', 'review', sql, breach.breachAt, 90]);
+  } finally { fs.rmSync(home, { recursive: true, force: true }); }
 });
