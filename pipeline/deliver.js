@@ -17,6 +17,9 @@ const FOLDER = path.join(runs.HOME, 'deliveries');
 const ID = /^tuning-[a-z0-9-]+-\d{14}$/;
 const fileFor = id => { if (!ID.test(id)) throw new Error(`Invalid delivery id: ${id}`); return path.join(FOLDER, `${id}.json`); };
 
+// Notes when the status last changed, for the Insight page.
+const save = (d, next) => runs.writeJson(fileFor(d.id), next.status === d.status ? next : { ...next, changed: new Date().toISOString() });
+
 // Decides the next step. No I/O, so every path can be tested.
 function advance(d, { prState, index, rows, now, rules, delivery }) {
   const next = { ...d }, t = now.getTime(), minutes = (delivery.check_after_min || 60);
@@ -66,7 +69,7 @@ async function step(config) {
     if (d.status === 'review') seen.prState = await pullRequestState(delivery, d.pr.number);
     else await withProduction(config, async p => { seen.index = await p.indexState(d.fix.schema, d.fix.name); seen.rows = await p.statements(); });
     const { next, action, log } = advance(d, seen);
-    runs.writeJson(fileFor(d.id), next);
+    save(d, next);
     console.error(`${d.fix.name}: ${log}`);
     // Offered again until Jenkins confirms that the deploy job started.
     if (next.status === 'merged') console.log(`DEPLOY|${d.id}|${delivery.environment}`);
@@ -77,7 +80,7 @@ async function step(config) {
 function deploying(id) {
   const d = runs.readJson(fileFor(id));
   if (!d || d.status !== 'merged') throw new Error(`${id} isn't waiting to be deployed`);
-  runs.writeJson(fileFor(id), { ...d, status: 'deploying', deployStarted: Date.now() });
+  save(d, { ...d, status: 'deploying', deployStarted: Date.now() });
 }
 
 // Applies only this index's changelog file, so no other pending change goes with it.
@@ -96,7 +99,7 @@ async function rollback(id, applyChange) {
     body: `The index ${quote(d.fix.schema)}.${d.fix.name} from #${d.pr.number} didn't help production as it did in testing, so it was **already removed from ${delivery.environment}**.\n\n| Measure | Result |\n|---|---|\n| Slow query | ${d.before.meanMs.toFixed(2)} ms to ${d.after.meanMs.toFixed(2)} ms |\n| Other queries | ${d.after.othersPct.toFixed(1)}% change |\n\nMerge this so the schema repo matches.`,
     change: async dir => { writeRollback(dir, d.fix); await apply(dir); },
   });
-  runs.writeJson(fileFor(id), { ...d, status: 'rolled_back', rollbackPr: pr });
+  save(d, { ...d, status: 'rolled_back', rollbackPr: pr });
   console.log(`Removed ${d.fix.name}. ${pr.url}`);
 }
 

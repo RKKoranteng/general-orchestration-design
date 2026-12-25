@@ -13,6 +13,7 @@ Watches each database's SLOs. When a breach is confirmed, it copies production, 
 
 | Diagram box                      | What it does                                                                                              | Code                                                                                                          |
 |----------------------------------|-----------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------|
+| Target files                     | List the databases to watch, and set their SLOs and limits                                                | [targets](query-slo.md#target-files)                                                                          |
 | SLO monitor                      | Checks every database each 5 minutes and starts a run after `consecutive_breaches` slow windows in a row | [monitor.js](../pipeline/monitor.js)                                                                          |
 | Golden copy                      | Restores and masks the latest backup daily, then snapshots the server                                     | [shadow.js](../pipeline/shadow.js), [Terraform](../pipeline/terraform/main.tf)                                 |
 | Workload capture                 | Reads the slow query, its plan, statistics, settings and the top 200 queries                              | [module/postgres](../module/postgres/README.md)                                                               |
@@ -24,6 +25,7 @@ Watches each database's SLOs. When a breach is confirmed, it copies production, 
 | Regression gate                  | Applies your `regression_gate` limits. A failed fix goes back to Claude with the reason                  | [gate.js](../pipeline/lib/gate.js)                                                                            |
 | Fix package, DBA approval        | Opens a pull request with the index, its rollback, a unit test and the results                            | [delivery.js](../pipeline/lib/delivery.js)                                                                    |
 | CI/CD: deploy, check, roll back  | Starts the infra repo's schema deploy job, measures production, and removes an index that didn't help     | [deliver.js](../pipeline/deliver.js)                                                                          |
+| Web pages                        | Show each breached query, the status of its fix, failed Jenkins jobs and the inventory                    | [ui](../ui/README.md)                                                                                         |
 
 [tune.js](../pipeline/tune.js) runs everything from capture to pull request.
 
@@ -56,7 +58,7 @@ Run each job once by hand so that Jenkins picks up its schedule and parameters. 
 | Your `delivery.credentials` value     | Secret text                   | GitHub token: contents and pull requests, read and write |
 | `postgres-prod-owner-password`        | Secret text                   | Already used by the infra repo. Used here to roll back |
 
-In the database's SLO file, replace every `CHANGE_ME`. The masking file is SQL that sits beside the SLO file. End it with `ANALYZE` on each table it changes, because statistics can hold real values.
+In the [host and database files](query-slo.md#target-files), replace every `CHANGE_ME`. The host's `os` must be `linux`: shadow servers run Linux, and can't open a backup taken on Windows. The masking file is SQL that sits in `targets/database`, beside the database's file. End it with `ANALYZE` on each table it changes, because statistics can hold real values.
 
 The monitored database needs the `pg_stat_statements` extension, and the monitoring login needs the `pg_monitor` and `pg_read_all_data` roles. It never writes. An override's `fingerprint` is the `queryid` from `pg_stat_statements`.
 
@@ -88,7 +90,7 @@ node pipeline/shadow.js plan --server patlpsqldemo --database psqldb
 - **Planned only:** the Terraform server build.
 - **Not run yet:** the restore from a real backup, golden copies and thin clones on VirtualBox, the SSH tunnel, and the Jenkins jobs.
 
-Run the unit tests with `npm ci` then `npm test`, in `pipeline` and in `module`.
+Run the unit tests with `npm ci` then `npm test`, in `pipeline`, `module` and `ui`.
 
 ## Limits
 
@@ -96,7 +98,7 @@ Run the unit tests with `npm ci` then `npm test`, in `pipeline` and in `module`.
 - **Indexes only.** Claude can propose B-tree, GIN and BRIN indexes, not query rewrites or settings.
 - **Replayed values are samples.** PostgreSQL's statistics don't keep the real values, so they're taken from masked rows. Queries whose values can't be worked out are skipped, and the fix fails if less than `min_workload_coverage_pct` is covered.
 - **Queries run one at a time,** so locking and concurrency problems don't show.
-- **Percentiles and baselines:** PostgreSQL's statistics have averages only, so a breach means the average exceeded the p95 target. Queries in the `default` and `batch` tiers aren't judged.
+- **Percentiles and baselines:** PostgreSQL's statistics have averages only, so a breach means the average exceeded the p95 target. Targets relative to a query's usual speed, or to a finish time, aren't judged yet.
 - **Rules on service, module or schema:** PostgreSQL's statistics record only the user, so use `match: { user: [...] }` or an override.
 - **Notifications:** add your email or chat step to each job's `post` section.
 - **Data retention:** Claude Opus 5.6 needs 30-day retention. Under zero data retention, set `tuning.model` to `claude-opus-5-5`.

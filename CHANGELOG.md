@@ -14,7 +14,18 @@ First version, for PostgreSQL 16 or later and index changes only.
 - Pull requests with test results and a rollback
 - Deployment of approved indexes, with a production check and automatic rollback
 - Capture modules for PostgreSQL, MySQL, Oracle and SQL Server
-- Jenkins jobs, setup guide and a config template
+- Target files for environments, hosts and databases, with SLOs set per environment
+- Web UI in light and dark, with these pages:
+  - Insight: each query over its SLO, how far its fix has got, and Jenkins jobs that need attention
+  - Inventory: lifecycles, hosts and databases
+  - About: the documentation, by category
+- Jenkins jobs, setup guide and a database template
+- Development standards and the Pronoia License
+
+### Changed
+
+- Renamed the project from General Orchestration Design to Pronoia, with a logo and browser icon
+- Diagrams now show the target files and web pages
 
 ### Fixed
 
@@ -25,4 +36,4 @@ First version, for PostgreSQL 16 or later and index changes only.
 
 ### Removed
 
-- The shared `slo.yml`. Each database now has its own complete config file
+- The `config` folder, replaced by linked files in `targets`

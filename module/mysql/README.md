@@ -16,7 +16,7 @@ GRANT SELECT ON mysql.engine_cost TO shadow_capture;
 
 Replace `app` with your database. To explain an `UPDATE`, `INSERT` or `DELETE`, the user also needs that permission on the table. The query is never run.
 
-MySQL's default login method needs TLS, so set `monitor.ssl: true` in the SLO file. If the server uses its own self-signed certificate, use `ssl: { rejectUnauthorized: false }`. That encrypts the connection but doesn't prove which server you reached.
+MySQL's default login method needs TLS, so set `monitor.ssl: true` in the database's file. If the server uses its own self-signed certificate, use `ssl: { rejectUnauthorized: false }`. That encrypts the connection but doesn't prove which server you reached.
 
 On the shadow server, connect as an administrator. Its host name must start with `shadow-`.
 

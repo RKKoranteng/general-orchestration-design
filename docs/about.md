@@ -1,6 +1,7 @@
 # About
 
 - [Overview](#overview)
+- [The name](#the-name)
 - [Architecture](#architecture)
 - [How it works](#how-it-works)
 - [Modules](#modules)
@@ -8,7 +9,7 @@
 
 ## Overview
 
-General Orchestration Design is a database tuning workflow that finds slow queries, tests fixes on a shadow copy, and prepares the proven ones for production.
+Pronoia is a database tuning workflow that finds slow queries, tests fixes on a shadow copy, and prepares the proven ones for production.
 
 The AI proposes fixes, a shadow copy proves them, and a DBA approves them.
 
@@ -17,6 +18,10 @@ Tuning starts when a query repeatedly misses its service level objective (SLO), 
 Only the CI/CD pipeline changes production, and the AI never receives table rows.
 
 The design is database-agnostic: each engine plugs in its own capture, clone, replay and deploy steps.
+
+## The name
+
+**Pronoia** (pro-NOY-ah) is Greek for "foresight" or "taking care of something ahead of time". It fits because every fix is proven on a copy before it reaches production.
 
 ## Architecture
 
@@ -30,6 +35,8 @@ The design is database-agnostic: each engine plugs in its own capture, clone, re
 4. **Prove:** the real workload's queries are replayed on the copy before and after each fix. A fix must speed up the slow query without slowing the others.
 5. **Approve:** a DBA reviews a pull request with the test results and rollback.
 6. **Deploy:** the pipeline applies the index, checks production, and removes it if it didn't help.
+
+The [web pages](../ui/README.md) show each breached query, how far its fix has got, and every environment, host and database that has been added.
 
 ## Modules
 

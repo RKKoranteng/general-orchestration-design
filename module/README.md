@@ -35,7 +35,7 @@ node module/cli.js capture --server patlpsqldemo --database psqldb --fingerprint
 node module/cli.js apply --server patlpsqldemo --database psqldb --in C:\captures\run1 --host 192.168.4.50
 ```
 
-The engine, address and port come from the database's SLO file. Set `monitor.ssl: true` there to connect with TLS.
+The address comes from the host's file in `targets/hosts`. The engine and port come from the database's file in `targets/database`. Set `monitor.ssl: true` there to connect with TLS.
 
 `apply` copies the settings, then compares plans. `planMatches` is `true`, `false` or `null` when it can't tell, with the reason in `planNote`. `false` also ends the command with an error, so a pipeline can stop there.
 

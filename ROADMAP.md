@@ -26,7 +26,7 @@ Each stage depends on the one before it. There are no dates yet.
 - Run in `observe` mode on a production database for a few weeks
 - Refresh golden copies of very large databases without a full restore every day
 - Test how it recovers when a run is interrupted or the Jenkins agent fails
-- Freeze the config file format
+- Freeze the target file format
 
 ## Later
 

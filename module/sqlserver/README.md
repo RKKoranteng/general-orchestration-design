@@ -19,7 +19,7 @@ GRANT SELECT TO shadow_capture;   -- needed to read statistics properties
 
 On the shadow server, use a `sysadmin` login. The machine name must start with `shadow-`.
 
-Connections are always encrypted. Set `monitor.ssl: true` in the SLO file to check the server's certificate as well.
+Connections are always encrypted. Set `monitor.ssl: true` in the database's file to check the server's certificate as well.
 
 ## Where each item comes from
 
